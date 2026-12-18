@@ -506,7 +506,7 @@ async function boot(saved){
     rec_pc:A.financas, imp_pc:A.financas, autonomia:A.financas, saude_pc:A.financas, educ_pc:A.financas, maquina:A.financas, leitos:A.leitos, uti_sus:A.leitos, mvi:A.seguranca, transito:A.seguranca};
   IND.forEach(i => { if (anoDe[i.k]) i.ano = String(anoDe[i.k]); });
   // tira indicadores que ainda não têm dado nenhum (fonte fora do ar na última coleta)
-  for (let i = IND.length - 1; i >= 0; i--) if (D.br[IND[i].k] == null) { delete byK[IND[i].k]; IND.splice(i, 1); }
+  for (let i = IND.length - 1; i >= 0; i--) { const k = IND[i].k; if (D.br[k] == null && !LIST.some(c=>MUN[c][k]!=null)) { delete byK[k]; IND.splice(i, 1); } }
   for (let i = TEMAS.length - 1; i >= 0; i--) if (!IND.some(x=>x.t===TEMAS[i][0])) TEMAS.splice(i, 1);
   if (D.atualizado) $('atual').textContent = 'Dados oficiais atualizados em ' + D.atualizado.split('-').reverse().join('/');
   $('load').remove();
