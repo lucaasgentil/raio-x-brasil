@@ -10,7 +10,7 @@ const PKG_MUN = 'af4e7c47-2132-4d9a-bd7c-34e28a210b03';   // Transferências Con
 // Itens que são dinheiro do próprio estado redistribuído pelo Fundeb (não é repasse federal) e deduções
 const PROPRIO = /^(ICMS|IPVA|ITCMD|ICME|IPIE|DEDU)$/;
 
-async function baixar(url, tentativas = 4) {
+async function baixar(url, tentativas = 6) {
   for (let i = 1; i <= tentativas; i++) {
     try {
       const r = await fetch(url, { headers: { 'User-Agent': 'raio-x-brasil (dados publicos)' }, signal: AbortSignal.timeout(180000) });
@@ -18,7 +18,7 @@ async function baixar(url, tentativas = 4) {
       return Buffer.from(await r.arrayBuffer());
     } catch (e) {
       if (i === tentativas) throw new Error(`Falhou ${url}: ${e.message}`);
-      await new Promise(res => setTimeout(res, 3000 * i));
+      await new Promise(res => setTimeout(res, 8000 * i));
     }
   }
 }

@@ -2,7 +2,7 @@ name: Atualizar dados
 
 on:
   schedule:
-    - cron: '17 9 12 * *'   # todo dia 12, 06:17 (horário de Brasília)
+    - cron: '17 9 * * 1'    # toda segunda-feira, 06:17 (horário de Brasília)
   workflow_dispatch:         # botão "Run workflow" para rodar na hora
 
 permissions:

@@ -5,7 +5,7 @@ import * as XLSX from 'xlsx';
 import AdmZip from 'adm-zip';
 
 const UA = { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36' };
-async function baixar(url, { json = false, tentativas = 4, timeout = 300000 } = {}) {
+async function baixar(url, { json = false, tentativas = 6, timeout = 300000 } = {}) {
   for (let i = 1; i <= tentativas; i++) {
     try {
       const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(timeout) });
@@ -14,7 +14,7 @@ async function baixar(url, { json = false, tentativas = 4, timeout = 300000 } = 
       return json ? await r.json() : Buffer.from(await r.arrayBuffer());
     } catch (e) {
       if (i === tentativas) throw new Error(`Falhou ${url}: ${e.message}`);
-      await new Promise(res => setTimeout(res, 3000 * i));
+      await new Promise(res => setTimeout(res, 8000 * i));
     }
   }
 }
@@ -82,9 +82,9 @@ export async function saude() {
 const DCA = (ano, anexo, id) => `https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=${ano}&no_anexo=${encodeURIComponent(anexo)}&id_ente=${id}`;
 const FUNCOES = { '10': 'saude', '12': 'educacao', '04': 'administracao', '01': 'legislativa', '15': 'urbanismo', '08': 'assistencia', '17': 'saneamento', '06': 'seguranca', '26': 'transporte', '09': 'previdencia' };
 async function financasDe(cod, ano) {
-  const rc = await baixar(DCA(ano, 'DCA-Anexo I-C', cod), { json: true, timeout: 40000, tentativas: 3 });
+  const rc = await baixar(DCA(ano, 'DCA-Anexo I-C', cod), { json: true, timeout: 40000, tentativas: 4 });
   if (!rc?.items?.length) return null;
-  const re = await baixar(DCA(ano, 'DCA-Anexo I-E', cod), { json: true, timeout: 40000, tentativas: 3 });
+  const re = await baixar(DCA(ano, 'DCA-Anexo I-E', cod), { json: true, timeout: 40000, tentativas: 4 });
   const bruta = rc.items.filter(i => i.coluna === 'Receitas Brutas Realizadas');
   const conta = re => bruta.filter(i => re.test(i.conta)).reduce((a, i) => a + i.valor, 0);
   const o = {
@@ -108,7 +108,7 @@ export async function financas() {
   const mun = {}; const anos = {};
   let i = 0, feitos = 0;
   const limite = Date.now() + (+process.env.MINUTOS_FINANCAS || 40) * 60000;   // o que não der tempo fica para a próxima rodada
-  await Promise.all(Array.from({ length: 8 }, async () => {
+  await Promise.all(Array.from({ length: 4 }, async () => {
     while (i < muns.length) {
       const m = muns[i++];
       const velho = antes[m.cod];

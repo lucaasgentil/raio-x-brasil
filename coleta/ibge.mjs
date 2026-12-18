@@ -5,7 +5,7 @@ import { writeFile, mkdir } from 'node:fs/promises';
 const SIDRA = 'https://apisidra.ibge.gov.br/values';
 const API = 'https://servicodados.ibge.gov.br/api';
 
-async function getJSON(url, tentativas = 4) {
+async function getJSON(url, tentativas = 6) {
   for (let i = 1; i <= tentativas; i++) {
     try {
       const r = await fetch(url, { headers: { 'User-Agent': 'raio-x-brasil (dados publicos)' }, signal: AbortSignal.timeout(180000) });
@@ -13,7 +13,7 @@ async function getJSON(url, tentativas = 4) {
       return await r.json();
     } catch (e) {
       if (i === tentativas) throw new Error(`Falhou ${url}: ${e.message}`);
-      await new Promise(res => setTimeout(res, 3000 * i));
+      await new Promise(res => setTimeout(res, 8000 * i));
     }
   }
 }

@@ -233,3 +233,4 @@ a{color:var(--blue)}
   .main{padding:12px}.low{padding:0 12px 12px}.tx{margin:0 12px 12px;padding:16px}.fontes{margin:0 12px 12px}
   .cmpsel{grid-template-columns:minmax(0,1fr)}
 }
+a.btn{color:var(--ink);text-decoration:none}
