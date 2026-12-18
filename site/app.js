@@ -220,8 +220,8 @@ $('ficha').addEventListener('click', e => { const b = e.target.closest('.it'); i
 const ordena = ind => (a,b) => (b[1]-a[1]) * (ind.bom===-1 ? -1 : 1);
 function fatosBrasil(){
   const F = [], grandes = LIST.filter(c=>MUN[c].pop>=100000);
-  const ext = (k, lista, melhor, txt) => { const ind = byK[k]; const arr = lista.map(c=>[c, val(MUN[c], k)]).filter(x=>x[1]!=null).sort(ordena(ind)); if (!arr.length) return; const [c,v] = melhor ? arr[0] : arr[arr.length-1]; F.push({k:txt, t:`<b>${esc(nomeDe(MUN[c]))}</b>: ${ind.f(v)}`, go:{uf:MUN[c].uf, city:c}, ind:k}); };
-  const extUF = (k, melhor, txt) => { const ind = byK[k]; const arr = Object.entries(D.uf).map(([c,u])=>[c,u[k]]).filter(x=>x[1]!=null).sort(ordena(ind)); const [c,v] = melhor ? arr[0] : arr[arr.length-1]; F.push({k:txt, t:`<b>${esc(D.uf[c].n)}</b>: ${ind.f(v)}`, go:{uf:c, city:null}, ind:k}); };
+  const ext = (k, lista, melhor, txt) => { const ind = byK[k]; if (!ind) return; const arr = lista.map(c=>[c, val(MUN[c], k)]).filter(x=>x[1]!=null).sort(ordena(ind)); if (!arr.length) return; const [c,v] = melhor ? arr[0] : arr[arr.length-1]; F.push({k:txt, t:`<b>${esc(nomeDe(MUN[c]))}</b>: ${ind.f(v)}`, go:{uf:MUN[c].uf, city:c}, ind:k}); };
+  const extUF = (k, melhor, txt) => { const ind = byK[k]; if (!ind) return; const arr = Object.entries(D.uf).map(([c,u])=>[c,u[k]]).filter(x=>x[1]!=null).sort(ordena(ind)); const [c,v] = melhor ? arr[0] : arr[arr.length-1]; F.push({k:txt, t:`<b>${esc(D.uf[c].n)}</b>: ${ind.f(v)}`, go:{uf:c, city:null}, ind:k}); };
   ext('esgoto', grandes, true, 'Cidade grande com mais esgoto');
   ext('esgoto', grandes, false, 'Cidade grande com menos esgoto');
   extUF('volta', true, 'Estado que mais recebe de volta, de cada R$ 100');
@@ -235,13 +235,13 @@ function fatosBrasil(){
 function fatosEstado(){
   const F = [], u = D.uf[st.uf], cs = LIST.filter(c=>MUN[c].uf===st.uf);
   for (const k of ['esgoto','renda','ideb_ai','mvi','volta']){
-    const ind = byK[k]; if (ind.bom===0 && k!=='volta') continue;
+    const ind = byK[k]; if (!ind || (ind.bom===0 && k!=='volta')) continue;
     const arr = Object.entries(D.uf).map(([c,x])=>[c,x[k]]).filter(x=>x[1]!=null).sort(k==='volta'?(a,b)=>b[1]-a[1]:ordena(ind));
     const pos = arr.findIndex(a=>a[0]===st.uf)+1; if (pos) F.push({k:`${ind.nome} · posição no Brasil`, t:`<b>${pos}º de 27</b> (${ind.f(u[k])})`, ind:k});
   }
   const base = cs.filter(c=>MUN[c].pop>=20000).length >= 5 ? cs.filter(c=>MUN[c].pop>=20000) : cs;
   for (const [k, melhor, txt] of [['esgoto',true,'Cidade com mais esgoto'],['esgoto',false,'Cidade com menos esgoto'],['renda',true,'Maior renda por pessoa'],['ideb_ai',true,'Melhor escola pública (1º ao 5º)']]){
-    const ind = byK[k]; const arr = base.map(c=>[c, MUN[c][k]]).filter(x=>x[1]!=null).sort(ordena(ind)); if (!arr.length) continue;
+    const ind = byK[k]; if (!ind) continue; const arr = base.map(c=>[c, MUN[c][k]]).filter(x=>x[1]!=null).sort(ordena(ind)); if (!arr.length) continue;
     const [c,v] = melhor ? arr[0] : arr[arr.length-1]; F.push({k:txt+(base!==cs?' (cidades com 20 mil+)':''), t:`<b>${esc(MUN[c].n)}</b>: ${ind.f(v)}`, go:{uf:st.uf, city:c}, ind:k});
   }
   return F;
