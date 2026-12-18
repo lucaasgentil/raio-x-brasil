@@ -1,0 +1,53 @@
+name: Atualizar dados
+
+on:
+  schedule:
+    - cron: '17 9 12 * *'   # todo dia 12, 06:17 (horário de Brasília)
+  workflow_dispatch:         # botão "Run workflow" para rodar na hora
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Coletar IBGE
+        id: ibge
+        continue-on-error: true
+        run: node coleta/ibge.mjs
+
+      - name: Coletar impostos (Receita e Tesouro)
+        id: impostos
+        continue-on-error: true
+        run: node coleta/impostos.mjs
+
+      - name: Montar dados do site
+        run: python coleta/montar.py
+
+      - name: Salvar no repositório
+        run: |
+          git config user.name "robo-raio-x"
+          git config user.email "robo-raio-x@users.noreply.github.com"
+          git add raw site/data
+          if git diff --cached --quiet; then
+            echo "Nada mudou."
+          else
+            git commit -m "Dados atualizados em $(date +%Y-%m-%d)"
+            git push
+          fi
+
+      - name: Avisar se alguma fonte falhou
+        if: steps.ibge.outcome == 'failure' || steps.impostos.outcome == 'failure'
+        run: |
+          echo "Uma das fontes falhou. O site continua com os dados anteriores dessa fonte."
+          exit 1
