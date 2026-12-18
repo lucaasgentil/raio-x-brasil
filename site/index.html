@@ -282,7 +282,7 @@ const pct = v => nf(v, v >= 99.95 || v < 10 ? 1 : 0) + '%';
 
 const TEMAS = [['basico','O básico'],['dinheiro','Dinheiro'],['servicos','Escola e saúde']];
 const IND = [
- {k:'agua', t:'basico', nome:'Água da rede pública', bom:1, f:pct, max:100, frase:v=>`De cada 100 casas, <b>${nf(v)}</b> recebem água da rede.`, ano:'Censo 2022', hero:['com água da rede','sem água da rede']},
+ {k:'agua', t:'basico', nome:'Água da rede pública', bom:1, f:pct, max:100, frase:v=>`De cada 100 casas, <b>${nf(v)}</b> recebem água da companhia de saneamento. As outras usam poço, cisterna, carro-pipa ou nascente.`, ano:'Censo 2022', hero:['com água da rede','poço, cisterna e outros']},
  {k:'esgoto', t:'basico', nome:'Rede de esgoto', bom:1, f:pct, max:100, frase:v=>`De cada 100 casas, <b>${nf(v)}</b> estão ligadas ao esgoto.`, ano:'Censo 2022', hero:['ligadas ao esgoto','sem rede de esgoto']},
  {k:'lixo', t:'basico', nome:'Lixo recolhido', bom:1, f:pct, max:100, frase:v=>`De cada 100 casas, <b>${nf(v)}</b> têm o lixo recolhido.`, ano:'Censo 2022', hero:['com lixo recolhido','sem coleta de lixo']},
  {k:'semban', t:'basico', nome:'Casas sem banheiro', bom:-1, f:v=>nf(v*10,0)+' em mil', frase:v=>`De cada 1.000 casas, <b>${nf(v*10)}</b> não têm banheiro.`, ano:'Censo 2022'},
