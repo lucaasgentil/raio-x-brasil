@@ -8,7 +8,7 @@ const API = 'https://servicodados.ibge.gov.br/api';
 async function getJSON(url, tentativas = 4) {
   for (let i = 1; i <= tentativas; i++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'raio-x-brasil (dados publicos)' } });
+      const r = await fetch(url, { headers: { 'User-Agent': 'raio-x-brasil (dados publicos)' }, signal: AbortSignal.timeout(180000) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return await r.json();
     } catch (e) {

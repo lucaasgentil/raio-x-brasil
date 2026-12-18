@@ -13,7 +13,7 @@ const PROPRIO = /^(ICMS|IPVA|ITCMD|ICME|IPIE|DEDU)$/;
 async function baixar(url, tentativas = 4) {
   for (let i = 1; i <= tentativas; i++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'raio-x-brasil (dados publicos)' } });
+      const r = await fetch(url, { headers: { 'User-Agent': 'raio-x-brasil (dados publicos)' }, signal: AbortSignal.timeout(180000) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return Buffer.from(await r.arrayBuffer());
     } catch (e) {
@@ -48,47 +48,46 @@ export async function coletarReceita() {
 }
 
 // ---------- Tesouro ----------
-async function mesesDoTesouro(pkg, idx) {
+// Soma, mês a mês, só os arquivos do ano pedido (o portal tem arquivos repetidos e nomes trocados,
+// então o mês vem do conteúdo de cada arquivo). Devolve o total por estado e quantos meses achou.
+async function somarAno(pkg, idx, ano, fn) {
   const j = JSON.parse(texto(await baixar(CKAN + pkg)));
-  const urls = j.result.resources.map(r => r.url).filter(u => /mensal(estados|municipios)20\d\d/.test(u));
-  const porMes = {};
+  const alvo = new RegExp(`mensal(estados|municipios)(${ano}|${+ano + 1})`);
+  const urls = j.result.resources.map(r => r.url).filter(u => alvo.test(u));
+  const vistos = new Set();
   for (const u of urls) {
     let L;
     try { L = linhas(texto(await baixar(u))).slice(1); } catch { continue; }
-    if (!L.length) continue;
-    const key = L[0][idx.ano] + '-' + String(+L[0][idx.mes]).padStart(2, '0');
-    if (!porMes[key]) porMes[key] = L;   // arquivos repetidos no portal: fica o primeiro
-  }
-  return porMes;
-}
-function somar(porMes, ano, idx, fn) {
-  for (const [k, L] of Object.entries(porMes)) {
-    if (!k.startsWith(ano + '-')) continue;
+    if (!L.length || L[0][idx.ano] !== String(ano)) continue;
+    const mes = +L[0][idx.mes];
+    if (vistos.has(mes)) continue;
+    vistos.add(mes);
     L.forEach(r => {
       const it = r[idx.item]; if (PROPRIO.test(it)) return;
       const v = idx.dec.reduce((a, i) => a + (+String(r[i]).replace(',', '.') || 0), 0);
       fn(r[idx.uf], it, v);
     });
   }
+  return vistos.size;
 }
 export async function coletarTesouro(anoAlvo) {
   const iE = { uf: 0, ano: 1, mes: 2, dec: [3, 4, 5], item: 6 };
   const iM = { uf: 1, ano: 2, mes: 3, dec: [4, 5, 6], item: 7 };
-  const est = await mesesDoTesouro(PKG_EST, iE), mun = await mesesDoTesouro(PKG_MUN, iM);
-  const completos = a => [est, mun].every(pm => Object.keys(pm).filter(k => k.startsWith(a + '-')).length === 12);
-  let ano = anoAlvo;
-  if (!completos(ano)) ano = [...new Set(Object.keys(est).map(k => k.slice(0, 4)))].sort().reverse().find(completos);
-  if (!ano) throw new Error('Tesouro: nenhum ano completo');
-  const rep = {};
-  const R = uf => rep[uf] ??= { est: 0, mun: 0, fpe: 0, fundeb: 0, roy: 0 };
-  somar(est, ano, iE, (uf, it, v) => {
-    const o = R(uf); o.est += v;
-    if (it === 'FPE') o.fpe += v; else if (/COUN|AJUSTE FUNDEB/.test(it)) o.fundeb += v; else if (/^(ANP|CFEM|CFH|PEA|FEP|ITA)$/.test(it)) o.roy += v;
-  });
-  somar(mun, ano, iM, (uf, it, v) => { R(uf).mun += v; });
-  for (const u in rep) for (const k in rep[u]) rep[u][k] = Math.round(rep[u][k] / 1e5) / 10; // R$ milhões
-  if (Object.keys(rep).length !== 27) throw new Error('Tesouro: esperava 27 estados');
-  return { ano, rep };
+  for (const ano of [String(anoAlvo), String(anoAlvo - 1)]) {
+    const rep = {};
+    const R = uf => rep[uf] ??= { est: 0, mun: 0, fpe: 0, fundeb: 0, roy: 0 };
+    const mE = await somarAno(PKG_EST, iE, ano, (uf, it, v) => {
+      const o = R(uf); o.est += v;
+      if (it === 'FPE') o.fpe += v; else if (/COUN|AJUSTE FUNDEB/.test(it)) o.fundeb += v; else if (/^(ANP|CFEM|CFH|PEA|FEP|ITA)$/.test(it)) o.roy += v;
+    });
+    if (mE !== 12) { console.log(`  Tesouro ${ano}: só ${mE} meses de estados, tentando o ano anterior`); continue; }
+    const mM = await somarAno(PKG_MUN, iM, ano, (uf, it, v) => { R(uf).mun += v; });
+    if (mM !== 12) { console.log(`  Tesouro ${ano}: só ${mM} meses de municípios, tentando o ano anterior`); continue; }
+    for (const u in rep) for (const k in rep[u]) rep[u][k] = Math.round(rep[u][k] / 1e5) / 10; // R$ milhões
+    if (Object.keys(rep).length !== 27) throw new Error('Tesouro: esperava 27 estados');
+    return { ano, rep };
+  }
+  throw new Error('Tesouro: nenhum ano completo');
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
