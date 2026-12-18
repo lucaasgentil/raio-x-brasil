@@ -411,7 +411,7 @@ function renderHero(){
     const br = D.br[ind.k], txt = v==null ? 'sem dado' : ind.f(v);
     const pior = ind.bom!==0 && v!=null && br!=null && (v-br)*ind.bom < 0;
     h = `<div class="lin"><h1 class="serif">${esc(ind.nome)} ${em.toLowerCase()} <em class="${pior?'':'b'}">${esc(where)}</em>: ${esc(txt)}</h1><p>${esc(ind.ano)}</p></div>
-      <div class="split"><div class="a" style="width:100%;background:linear-gradient(90deg,#0a1a10,${pior?'#c4521c':'#13b866'})">${esc(txt)}<small>${st.uf||st.city?`Brasil: ${br==null?'–':ind.f(br)}`:''}</small></div></div>`;
+      <div class="split"><div class="a" style="width:100%;color:#fff;background:linear-gradient(90deg,#0a1a10,${pior?'#c4521c':'#13b866'})">${esc(txt)}<small>${st.uf||st.city?`Brasil: ${br==null?'–':ind.f(br)}`:''}</small></div></div>`;
   }
   h += `<div class="rod"><span>${st.city?'Cidade':st.uf?'Estado':'País inteiro'} · ${nf(p.pop)} moradores</span><span style="color:var(--green)">Dados oficiais · IBGE</span></div><div class="glow"></div>`;
   $('hero').innerHTML = h;
