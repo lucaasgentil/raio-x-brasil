@@ -428,7 +428,8 @@ ligaBusca($('qB'), $('sugB'), true, (t,id) => { CMP.b = {t, id}; renderComparar(
 
 // ---------------- card para compartilhar ----------------
 let cardBlob = null;
-function linkAtual(){ return SITE + (location.hash || ''); }
+const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function linkAtual(){ if (location.protocol !== 'https:' || !/pages\.dev|\.com|\.br/.test(location.host)) return SITE + (location.hash || ''); return st.city ? `${SITE}c/${slug(MUN[st.city].n)}-${D.uf[st.uf].s.toLowerCase()}` : st.uf ? `${SITE}e/${D.uf[st.uf].s.toLowerCase()}` : SITE; }
 function quebra(ctx, txt, max){ const ws = txt.split(' '), ls = []; let l = ''; for (const w of ws){ const t = l ? l + ' ' + w : w; if (ctx.measureText(t).width > max && l){ ls.push(l); l = w; } else l = t; } if (l) ls.push(l); return ls; }
 async function abrirCard(){
   const ind = byK[st.ind], p = place(), v = val(p, ind.k), br = D.br[ind.k];
