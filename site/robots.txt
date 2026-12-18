@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://raio-x-brasil.pages.dev/sitemap.xml
