@@ -1,0 +1,8 @@
+https://www.ipea.gov.br/atlasviolencia/api/v1/temas
+https://www.ipea.gov.br/atlasviolencia/api/v1/series/1
+https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&no_anexo=DCA-Anexo%20I-E&id_ente=3550308
+https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&no_anexo=DCA-Anexo%20I-C&id_ente=3550308
+https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&no_anexo=DCA-Anexo%20I-E
+https://opendatasus.saude.gov.br/api/3/action/package_search?q=leitos&rows=5
+https://opendatasus.saude.gov.br/api/3/action/package_search?q=cnes%20estabelecimentos&rows=5
+https://apidadosabertos.saude.gov.br/cnes/estabelecimentos?codigo_municipio=355030&limit=2
