@@ -129,6 +129,19 @@ button,input,select{font:inherit;color:inherit}
 .zoom button+button{border-top:1px solid var(--line2)}
 .zoom button:hover{background:var(--line)}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+@media(max-width:640px){
+  .mapwrap{height:auto;aspect-ratio:auto;padding:10px;display:flex;flex-direction:column}
+  #svg{height:min(108vw,560px)}
+  .mtop{position:static;margin-bottom:4px}
+  .sel select{max-width:calc(100vw - 150px)}
+  .leg{position:static;width:auto;margin-top:6px}
+  .zoom{bottom:auto;right:10px;top:58px}
+  .zoom button{width:36px;height:36px}
+  .hero{margin:0 12px;padding:14px 16px 0}
+  .split{height:34px}.split div{font-size:16px;padding:0 10px}.split small{display:none}
+  .main{padding:12px}.low{padding:0 12px 12px}.tx{margin:0 12px 12px;padding:16px}.fontes{margin:0 12px 12px}
+  .bar{padding:10px 12px}
+}
 #tip{position:fixed;z-index:50;pointer-events:none;background:#0d0d0df2;border:1px solid var(--line2);border-radius:14px;padding:14px;width:270px;box-shadow:0 18px 50px #000c;display:none;font-size:13px;backdrop-filter:blur(8px)}
 #tip .h{display:flex;gap:10px;align-items:center;margin-bottom:10px}
 #tip .bd{background:var(--line2);border-radius:7px;padding:5px 7px;font-weight:700;font-size:12px}
@@ -290,9 +303,15 @@ const SMALL = ['RN','PB','PE','AL','SE','DF','ES','RJ'];
 let D, MUN = {}, UFS, MF, siglaToCode = {};
 let st = {tema:'basico', ind:'agua', uf:null, city:null};
 
-const svg = d3.select('#svg'), gZ = svg.append('g'), gMap = gZ.append('g'), gOut = gZ.append('g'), gHov = gZ.append('g'), gLab = gZ.append('g'), gChip = svg.append('g');
+const svg = d3.select('#svg'), gZ = svg.append('g'), gMap = gZ.append('g'), gOut = gZ.append('g'), gHov = gZ.append('g'), gChip = gZ.append('g'), gLab = gZ.append('g');
 const tip = $('tip');
-const zoom = d3.zoom().scaleExtent([1, 12]).on('zoom', e => { gZ.attr('transform', e.transform); gLab.selectAll('text').attr('font-size', function(){ return this.dataset.fs / e.transform.k; }); gLab.selectAll('rect,circle').attr('transform', function(){ const x=this.dataset.x,y=this.dataset.y; return `translate(${x},${y}) scale(${1/e.transform.k}) translate(${-x},${-y})`; }); gChip.attr('opacity', e.transform.k > 1.05 ? 0 : 1); });
+function applyK(k){
+  gLab.selectAll('text').attr('font-size', function(){ return this.dataset.fs / k; });
+  gLab.selectAll('rect,circle').attr('transform', function(){ const x=this.dataset.x,y=this.dataset.y; return `translate(${x},${y}) scale(${1/k}) translate(${-x},${-y})`; });
+  gChip.selectAll('g.chip').attr('transform', function(){ return `translate(${this.dataset.x},${this.dataset.y}) scale(${1/k})`; });
+  gChip.selectAll('circle').attr('r', 2.2 / k);
+}
+const zoom = d3.zoom().scaleExtent([1, 12]).on('zoom', e => { gZ.attr('transform', e.transform); applyK(e.transform.k); });
 svg.call(zoom).on('dblclick.zoom', null);
 $('zin').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1.6);
 $('zout').onclick = () => svg.transition().duration(300).call(zoom.scaleBy, 1/1.6);
@@ -335,9 +354,10 @@ function drawMap(reset){
   const ind = byK[st.ind];
   const box = $('mapa'), w = box.clientWidth, h = box.clientHeight;
   svg.attr('viewBox', `0 0 ${w} ${h}`);
-  const topPad = 60, botPad = 70;
+  const topPad = 60, botPad = w < 640 ? 16 : 70;
   let focus = st.uf ? MF.filter(f=>f.properties.uf===st.uf) : UFS.features;
-  const rightPad = st.uf ? 20 : Math.min(130, w*.16);
+  const narrow = w < 640;
+  const rightPad = st.uf ? 20 : narrow ? 84 : Math.min(130, w*.16);
   const proj = d3.geoIdentity().reflectY(true).fitExtent([[20, topPad],[w-rightPad, h-botPad]], {type:'FeatureCollection', features:focus});
   const path = d3.geoPath(proj);
   gMap.selectAll('*').remove(); gOut.selectAll('*').remove(); gLab.selectAll('*').remove(); gChip.selectAll('*').remove(); gHov.selectAll('*').remove();
@@ -355,11 +375,11 @@ function drawMap(reset){
       label(x, y, u.s, v==null?'–':ind.f(v), sc.c(v)); });
     // chips for small states
     const sm = UFS.features.filter(f=>SMALL.includes(D.uf[f.properties.uf].s)).map(f=>({f, c:path.centroid(f), u:D.uf[f.properties.uf]})).sort((a,b)=>a.c[1]-b.c[1]);
-    const cx = d3.max(sm, d=>d.c[0]) + 46; let lastY = -1e9;
+    const cx = Math.min(d3.max(sm, d=>d.c[0]) + 46, w - 80); let lastY = -1e9;
     sm.forEach(d => { const y = Math.max(d.c[1], lastY + 30); lastY = y; const v = val(d.u, ind.k), col = sc.c(v);
       gChip.append('path').attr('class','cl').attr('d', `M${d.c[0]},${d.c[1]} L${cx-6},${y}`).attr('fill','none');
       gChip.append('circle').attr('cx',d.c[0]).attr('cy',d.c[1]).attr('r',2.2).attr('fill','#fff');
-      const g = gChip.append('g').attr('class','chip').attr('transform',`translate(${cx},${y-12})`).style('cursor','pointer').on('click',()=>go({uf:d.f.properties.uf,city:null}))
+      const g = gChip.append('g').attr('class','chip').attr('data-x',cx).attr('data-y',y-12).attr('transform',`translate(${cx},${y-12})`).style('cursor','pointer').on('click',()=>go({uf:d.f.properties.uf,city:null}))
         .on('mousemove', e=>{ hover(path,d.f); tipShow(e, d.f.properties.uf, true); }).on('mouseleave', tipHide);
       g.append('rect').attr('width',74).attr('height',24).attr('rx',5).attr('fill',col).attr('stroke','#ffffff22');
       g.append('text').attr('x',9).attr('y',16).attr('font-size',12).attr('font-weight',700).attr('fill','#fff').text(d.u.s);
@@ -384,6 +404,7 @@ function drawMap(reset){
     top.forEach(f => { const [x,y] = path.centroid(f); dot(x, y, MUN[f.properties.id].n); });
   }
   legend(ind, sc);
+  applyK(d3.zoomTransform(svg.node()).k);
 }
 function hover(path, f){ gHov.selectAll('*').remove(); gHov.append('path').attr('class','hov').attr('d', path(f)); }
 function label(x, y, a, b, col){
@@ -406,7 +427,7 @@ function renderHero(){
   if (ind.hero && v != null){
     const sem = 100 - v;
     h = `<div class="lin"><h1 class="serif">${em} <em class="b">${esc(where)}</em>, ${nf(v)}% ${ind.hero[0]}</h1><p>${esc(ind.ano)}</p></div>
-      <div class="split"><div class="a" style="width:${v}%">${pct(v)}<small>${ind.hero[0]}</small></div><div class="b" style="width:${sem}%">${sem>=8?`<small style="margin:0 8px 0 0">${ind.hero[1]}</small>${pct(sem)}`:''}</div></div>`;
+      <div class="split"><div class="a" style="width:${v}%">${pct(v)}<small>${ind.hero[0]}</small></div><div class="b" style="width:${sem}%">${sem>=16?`<small style="margin:0 8px 0 0">${ind.hero[1]}</small>`:''}${sem>=7?pct(sem):''}</div></div>`;
   } else {
     const br = D.br[ind.k], txt = v==null ? 'sem dado' : ind.f(v);
     const pior = ind.bom!==0 && v!=null && br!=null && (v-br)*ind.bom < 0;
