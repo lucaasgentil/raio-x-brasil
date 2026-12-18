@@ -128,6 +128,7 @@ button,input,select{font:inherit;color:inherit}
 .zoom button{width:40px;height:40px;border:0;background:none;cursor:pointer;font-size:20px;color:var(--ink)}
 .zoom button+button{border-top:1px solid var(--line2)}
 .zoom button:hover{background:var(--line)}
+.chips{display:none}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
 @media(max-width:640px){
   .mapwrap{height:auto;aspect-ratio:auto;padding:10px;display:flex;flex-direction:column}
@@ -135,6 +136,8 @@ button,input,select{font:inherit;color:inherit}
   .mtop{position:static;margin-bottom:4px}
   .sel select{max-width:calc(100vw - 150px)}
   .leg{position:static;width:auto;margin-top:6px}
+  .chips:not(:empty){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+  .chips button{border:1px solid #ffffff22;border-radius:6px;padding:6px 4px;font-size:12px;font-weight:600;color:#fff;display:flex;justify-content:space-between;gap:4px;cursor:pointer;min-height:34px;align-items:center;text-shadow:0 1px 2px #000a}
   .zoom{bottom:auto;right:10px;top:56px}
   #svg .lv{font-weight:600}
   .zoom button{width:36px;height:36px}
@@ -160,6 +163,7 @@ button,input,select{font:inherit;color:inherit}
   </div>
   <div class="load" id="load">Carregando mapa e dados…</div>
   <svg id="svg" role="img" aria-label="Mapa do Brasil colorido pelo indicador escolhido"></svg>
+  <div class="chips" id="chips"></div>
   <div class="leg" id="leg"></div>
   <div class="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button></div>
 </section>
@@ -358,10 +362,10 @@ function drawMap(reset){
   const topPad = w < 640 ? 8 : 60, botPad = w < 640 ? 8 : 70;
   let focus = st.uf ? MF.filter(f=>f.properties.uf===st.uf) : UFS.features;
   const narrow = w < 640;
-  const rightPad = st.uf ? 20 : narrow ? 84 : Math.min(130, w*.16);
+  const rightPad = st.uf || narrow ? 20 : Math.min(130, w*.16);
   const proj = d3.geoIdentity().reflectY(true).fitExtent([[20, topPad],[w-rightPad, h-botPad]], {type:'FeatureCollection', features:focus});
   const path = d3.geoPath(proj);
-  gMap.selectAll('*').remove(); gOut.selectAll('*').remove(); gLab.selectAll('*').remove(); gChip.selectAll('*').remove(); gHov.selectAll('*').remove();
+  gMap.selectAll('*').remove(); gOut.selectAll('*').remove(); gLab.selectAll('*').remove(); gChip.selectAll('*').remove(); gHov.selectAll('*').remove(); $('chips').innerHTML = '';
   if (reset) svg.call(zoom.transform, d3.zoomIdentity);
   let sc;
   if (!st.uf){
@@ -376,6 +380,10 @@ function drawMap(reset){
       label(x, y, u.s, v==null?'–':ind.f(v), sc.c(v)); });
     // chips for small states
     const sm = UFS.features.filter(f=>SMALL.includes(D.uf[f.properties.uf].s)).map(f=>({f, c:path.centroid(f), u:D.uf[f.properties.uf]})).sort((a,b)=>a.c[1]-b.c[1]);
+    if (narrow){
+      $('chips').innerHTML = sm.map(d => { const v = val(d.u, ind.k); return `<button data-uf="${d.f.properties.uf}" style="background:${sc.c(v)}"><b>${esc(d.u.s)}</b>${v==null?'–':ind.f(v).replace(' em mil','‰')}</button>`; }).join('');
+      sm.length = 0;
+    }
     const cx = Math.min(d3.max(sm, d=>d.c[0]) + 46, w - 80); let lastY = -1e9;
     sm.forEach(d => { const y = Math.max(d.c[1], lastY + 30); lastY = y; const v = val(d.u, ind.k), col = sc.c(v);
       gChip.append('path').attr('class','cl').attr('d', `M${d.c[0]},${d.c[1]} L${cx-6},${y}`).attr('fill','none');
@@ -563,6 +571,7 @@ function renderTax(){
   h += `<p class="obs">Como ler: o imposto é contado no estado onde a empresa ou pessoa está registrada. Por isso SP, RJ e DF aparecem com muito mais (sedes de bancos, da Petrobras e a folha de pagamento federal ficam lá). Os repasses mostrados são só os obrigatórios por lei (FPE, FPM, Fundeb, royalties e outros). O governo federal também gasta direto nos estados com INSS, SUS, Bolsa Família e servidores, e isso não entra nesta conta. O DF ainda recebe o Fundo Constitucional, que fica de fora.</p>`;
   $('tx').innerHTML = h;
 }
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go({uf:b.dataset.uf, city:null}); });
 $('tx').addEventListener('click', e => { const b = e.target.closest('.duo'); if (b) { go({uf:b.dataset.uf, city:null}); window.scrollTo({top:0,behavior:'smooth'}); } });
 
 function render(){ renderControls(); const reset = lastUf !== st.uf; lastUf = st.uf; drawMap(reset); renderHero(); renderFicha(); renderRank(); renderTax(); window.claude?.hot?.snapshot?.(()=>({...st})); }
