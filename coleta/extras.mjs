@@ -82,9 +82,9 @@ export async function saude() {
 const DCA = (ano, anexo, id) => `https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=${ano}&no_anexo=${encodeURIComponent(anexo)}&id_ente=${id}`;
 const FUNCOES = { '10': 'saude', '12': 'educacao', '04': 'administracao', '01': 'legislativa', '15': 'urbanismo', '08': 'assistencia', '17': 'saneamento', '06': 'seguranca', '26': 'transporte', '09': 'previdencia' };
 async function financasDe(cod, ano) {
-  const rc = await baixar(DCA(ano, 'DCA-Anexo I-C', cod), { json: true, timeout: 90000 });
+  const rc = await baixar(DCA(ano, 'DCA-Anexo I-C', cod), { json: true, timeout: 40000, tentativas: 3 });
   if (!rc?.items?.length) return null;
-  const re = await baixar(DCA(ano, 'DCA-Anexo I-E', cod), { json: true, timeout: 90000 });
+  const re = await baixar(DCA(ano, 'DCA-Anexo I-E', cod), { json: true, timeout: 40000, tentativas: 3 });
   const bruta = rc.items.filter(i => i.coluna === 'Receitas Brutas Realizadas');
   const conta = re => bruta.filter(i => re.test(i.conta)).reduce((a, i) => a + i.valor, 0);
   const o = {
@@ -102,21 +102,29 @@ async function financasDe(cod, ano) {
 export async function financas() {
   const muns = await municipiosIBGE();
   const ano = anoAtual - 1;
+  // aproveita a coleta anterior: só busca de novo quem ainda não tem o ano mais recente
+  let antes = {};
+  try { antes = JSON.parse(await readFile('raw/financas.json', 'utf-8')).mun || {}; } catch {}
   const mun = {}; const anos = {};
   let i = 0, feitos = 0;
+  const limite = Date.now() + (+process.env.MINUTOS_FINANCAS || 40) * 60000;   // o que não der tempo fica para a próxima rodada
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (i < muns.length) {
       const m = muns[i++];
+      const velho = antes[m.cod];
+      if (velho && velho.ano >= ano) { mun[m.cod] = velho; anos[velho.ano] = (anos[velho.ano] || 0) + 1; feitos++; continue; }
+      if (Date.now() > limite) { if (velho) { mun[m.cod] = velho; anos[velho.ano] = (anos[velho.ano] || 0) + 1; } feitos++; continue; }
       try {
         let o = await financasDe(m.cod, ano), a = ano;
         if (!o) { o = await financasDe(m.cod, ano - 1); a = ano - 1; }
         if (o && o.receita > 0) { o.ano = a; mun[m.cod] = o; anos[a] = (anos[a] || 0) + 1; }
-      } catch (e) { /* prefeitura sem dado ou API instável: fica sem */ }
+        else if (velho) { mun[m.cod] = velho; anos[velho.ano] = (anos[velho.ano] || 0) + 1; }
+      } catch (e) { if (velho) { mun[m.cod] = velho; anos[velho.ano] = (anos[velho.ano] || 0) + 1; } }
       if (++feitos % 500 === 0) console.log(`  Siconfi: ${feitos}/${muns.length}`);
     }
   }));
   console.log('  Siconfi: prefeituras por ano', anos);
-  if (Object.keys(mun).length < 4000) throw new Error('Siconfi: poucas prefeituras');
+  if (Object.keys(mun).length < 4000) console.log(`  Siconfi: só ${Object.keys(mun).length} prefeituras por enquanto; o resto vem nas próximas rodadas`);
   return { anos, mun };
 }
 

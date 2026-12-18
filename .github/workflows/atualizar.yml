@@ -52,11 +52,14 @@ jobs:
       - name: Montar dados do site
         run: python coleta/montar.py
 
+      - name: Gerar páginas das cidades e sitemap
+        run: python coleta/paginas.py
+
       - name: Salvar no repositório
         run: |
           git config user.name "robo-raio-x"
           git config user.email "robo-raio-x@users.noreply.github.com"
-          git add raw site/data
+          git add raw site
           if git diff --cached --quiet; then
             echo "Nada mudou."
           else
