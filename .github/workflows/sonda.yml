@@ -9,4 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node sonda/sonda.mjs $(cat sonda/urls.txt)
+      - run: npm i --no-save xlsx adm-zip >/dev/null 2>&1 && node sonda/sonda2.mjs
