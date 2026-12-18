@@ -71,6 +71,7 @@ for cod, m in mun.items():
     pop = m['pop']; uf = str(m['uf'])
     for k in EXTRA_K: m[k] = None
     if not pop: continue
+    for ch in (uf, 'br'): acc(ch, 'pop_total', pop)
     if seg:
         o = seg['mun'].get(str(cod))
         if o:
@@ -99,7 +100,7 @@ def taxas(d):
     out['transito'] = r(g('transito') * 1e5 / g('pop_seg'), 1) if g('pop_seg') else None
     out['leitos'] = r(g('leitos') * 1000 / g('pop_sau'), 2) if g('pop_sau') else None
     out['uti_sus'] = r(g('uti_sus') * 1e5 / g('pop_sau'), 1) if g('pop_sau') else None
-    pf = g('pop_fin')
+    pf = g('pop_fin') if (g('pop_fin') or 0) >= 0.9 * (d.get('pop_total') or 1) else None   # só soma o estado quando 90% da população já tem dado
     out['rec_pc'] = r(g('f_receita') / pf, 0) if pf else None
     out['imp_pc'] = r(g('f_impostos') / pf, 0) if pf else None
     out['autonomia'] = r(g('f_impostos') / g('f_receita') * 100, 1) if pf else None

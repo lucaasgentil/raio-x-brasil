@@ -38,7 +38,6 @@ const IND = [
  {k:'ideb_af', t:'servicos', nome:'Nota da escola pública · 6º ao 9º', bom:1, f:v=>nf(v,1), max:10, frase:v=>`Do 6º ao 9º ano, nota <b>${nf(v,1)}</b> de 10.`, ano:'IDEB 2025', serie:'af'},
  {k:'ideb_em', t:'servicos', nome:'Nota da escola pública · ensino médio', bom:1, f:v=>nf(v,1), max:10, frase:v=>`No ensino médio público, nota <b>${nf(v,1)}</b> de 10.`, ano:'IDEB 2025', serie:'em'},
  {k:'mvi', t:'seguranca', nome:'Mortes violentas por 100 mil', bom:-1, f:v=>nf(v,1), frase:v=>`Foram <b>${nf(v,1)}</b> mortes violentas (homicídios, latrocínios e agressões que mataram) para cada 100 mil moradores.`, ano:''},
- {k:'transito', t:'seguranca', nome:'Mortes no trânsito por 100 mil', bom:-1, f:v=>nf(v,1), frase:v=>`Foram <b>${nf(v,1)}</b> mortes no trânsito para cada 100 mil moradores.`, ano:''},
 ];
 const byK = Object.fromEntries(IND.map(i=>[i.k,i]));
 const SMALL = ['RN','PB','PE','AL','SE','DF','ES','RJ'];
