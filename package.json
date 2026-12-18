@@ -1,0 +1,9 @@
+{
+  "name": "raio-x-brasil",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "adm-zip": "0.5.16",
+    "xlsx": "0.18.5"
+  }
+}

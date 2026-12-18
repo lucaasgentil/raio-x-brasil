@@ -70,8 +70,9 @@ export async function coletarIBGE() {
   const mun = await getJSON(`${API}/v1/localidades/municipios`);
   const PANO = [[10058, 60045, 'escol'], [10058, 60036, 'ocup'], [10058, 60029, 'arbor'],
     [39, 78159, 'nasc'], [39, 78160, 'obit'], [40, 78187, 'ideb_ai'], [40, 78192, 'ideb_af'], [40, 78197, 'ideb_em']];
-  const P = {}, PY = {};
-  PANO.forEach(([, , k]) => { P[k] = {}; PY[k] = {}; });
+  const P = {}, PY = {}, SERIE = {};
+  PANO.forEach(([, , k]) => { P[k] = {}; PY[k] = {}; SERIE[k] = {}; });
+  const GUARDA_SERIE = new Set(['ideb_ai', 'ideb_af', 'ideb_em', 'nasc', 'obit']);
   const jobs = [];
   for (const u of ufs) for (const it of PANO) jobs.push([u.id, ...it]);
   let i = 0;
@@ -82,6 +83,7 @@ export async function coletarIBGE() {
       r.forEach(x => x.res.forEach(m => {
         const ys = Object.entries(m.res).filter(([, v]) => v != null && /^-?[\d.]+$/.test(v)).sort((a, b) => a[0].localeCompare(b[0]));
         if (ys.length) { const [y, v] = ys[ys.length - 1]; P[k][m.localidade] = +v; PY[k][y] = (PY[k][y] || 0) + 1; }
+        if (GUARDA_SERIE.has(k) && ys.length) SERIE[k][m.localidade] = ys.filter(([y]) => /^\d{4}$/.test(y)).map(([y, v]) => [+y, +v]);
       }));
     }
   }));
@@ -98,12 +100,15 @@ export async function coletarIBGE() {
     mun: mun.map(m => [m.id, m.nome, ufDe(m), ...F.map(f => get(String(m.id), f))]).sort((a, b) => a[0] - b[0]),
   };
   if (out.mun.length < 5500 || out.br.pop == null) throw new Error('Coleta do IBGE veio incompleta');
+  out.series = Object.fromEntries([...GUARDA_SERIE].map(k => [k, SERIE[k]]));
   return out;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const d = await coletarIBGE();
   await mkdir('raw', { recursive: true });
-  await writeFile('raw/ibge.json', JSON.stringify(d));
+  const { series, ...resto } = d;
+  await writeFile('raw/ibge.json', JSON.stringify(resto));
+  await writeFile('raw/series.json', JSON.stringify(series));
   console.log('IBGE ok:', d.mun.length, 'municípios', d.anos);
 }
